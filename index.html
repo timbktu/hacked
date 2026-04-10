@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elite Hacker Terminal - Jugan Sial</title>
+    <style>
+        :root {
+            --neon: #39ff14;
+            --bg: #000;
+            --red: #ff0000;
+            --dark-green: #0a290a;
+        }
+
+        body, html {
+            background: var(--bg);
+            color: var(--neon);
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+            text-shadow: 0 0 5px var(--neon);
+        }
+
+        /* Scanline Effect */
+        body::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%);
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #sig {
+            position: absolute;
+            top: 15px;
+            right: 25px;
+            color: var(--red);
+            font-weight: bold;
+            animation: blink 0.8s infinite;
+            z-index: 1001;
+        }
+
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* Intro Screen */
+        #intro {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeOut 1s forwards 2.5s;
+        }
+
+        .act-text {
+            font-size: 3rem;
+            border: 4px solid var(--neon);
+            padding: 20px;
+            letter-spacing: 10px;
+            box-shadow: 0 0 20px var(--neon);
+            animation: glitch 0.2s infinite;
+        }
+
+        @keyframes glitch { 0%, 100% { transform: translate(0); } 33% { transform: translate(2px, -2px); } 66% { transform: translate(-2px, 2px); } }
+        @keyframes fadeOut { to { opacity: 0; visibility: hidden; } }
+
+        /* Main UI */
+        #ui {
+            display: grid;
+            grid-template-rows: 50px 1fr 100px;
+            height: 100vh;
+            padding: 10px;
+            box-sizing: border-box;
+            opacity: 0;
+            animation: fadeIn 0.5s forwards 3s;
+        }
+
+        @keyframes fadeIn { to { opacity: 1; } }
+
+        header {
+            border: 1px solid var(--red);
+            background: rgba(255, 0, 0, 0.1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .main-body {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding: 10px 0;
+        }
+
+        .panel {
+            border: 1px solid var(--dark-green);
+            background: rgba(0, 15, 0, 0.8);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            background: var(--dark-green);
+            color: var(--neon);
+            padding: 5px 10px;
+            font-size: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Map Section */
+        #map-container {
+            flex-grow: 1;
+            position: relative;
+            background: #000;
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            filter: invert(90%) hue-rotate(180deg) brightness(0.5) contrast(1.5);
+            transition: 0.5s;
+        }
+
+        /* City Input Box */
+        #map-controls {
+            position: absolute;
+            top: 40px;
+            left: 10px;
+            z-index: 5;
+            background: rgba(0,0,0,0.8);
+            padding: 5px;
+            border: 1px solid var(--neon);
+        }
+
+        input {
+            background: transparent;
+            border: none;
+            color: var(--neon);
+            font-family: 'Courier New';
+            outline: none;
+            width: 150px;
+        }
+
+        /* Target Located Overlay */
+        #target-alert {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: var(--red);
+            font-size: 2rem;
+            font-weight: bold;
+            border: 4px solid var(--red);
+            padding: 10px;
+            display: none;
+            z-index: 6;
+            background: rgba(0,0,0,0.7);
+            animation: blink 0.5s infinite;
+        }
+
+        /* Terminal Sections */
+        #terminal-stack {
+            display: grid;
+            grid-template-rows: 1fr 1fr;
+            gap: 10px;
+        }
+
+        #target-display, #logs {
+            padding: 10px;
+            font-size: 0.85rem;
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+
+        /* Footer & Progress Bar */
+        footer { border-top: 1px solid var(--dark-green); padding: 5px 10px; }
+        .bar-bg { width: 100%; height: 15px; border: 1px solid var(--neon); margin-top: 5px; display: none; }
+        #fill { width: 0%; height: 100%; background: var(--neon); transition: 0.1s; }
+        
+        .refresh-btn {
+            float: right;
+            background: var(--red);
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            cursor: pointer;
+            font-family: 'Courier New';
+            font-weight: bold;
+        }
+
+        #access-granted {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            color: var(--neon);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="sig">DESIGN BY JUGAN SIAL</div>
+
+    <div id="intro"><div class="act-text">SYSTEM ACTIVATED</div></div>
+
+    <div id="ui">
+        <header id="main-header">NETWORK PENETRATION FRAMEWORK v10.0 | ENCRYPTION: CRITICAL</header>
+        
+        <div class="main-body">
+            <div id="terminal-stack">
+                <div class="panel">
+                    <div class="panel-header"><span>HACKER_CONSOLE</span><span>STATUS: ACTIVE</span></div>
+                    <div id="target-display">
+                        <div><span style="color:#fff">root@dawn:~#</span> <span id="current-type"></span><span id="cursor">█</span></div>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="panel-header"><span>SYSTEM_LOGS</span><span>STREAMING...</span></div>
+                    <div id="logs"></div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header"><span>SATELLITE_UPLINK</span><span>GOOGLE_MAPS_API</span></div>
+                <div id="map-controls">
+                    SET_TARGET: <input type="text" id="city-input" placeholder="ENTER CITY..." value="Karachi">
+                </div>
+                <div id="map-container">
+                    <div id="target-alert">TARGET LOCATED</div>
+                    <iframe id="google-map" src="https://maps.google.com/maps?q=world&t=k&z=2&ie=UTF8&iwloc=&output=embed"></iframe>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <button class="refresh-btn" onclick="location.reload()">[ RESET SYSTEM ]</button>
+            <div id="status">AWAITING TARGET INPUT... PRESS ANY KEY TO TYPE, ENTER TO HACK.</div>
+            <div class="bar-bg" id="bar-wrap"><div id="fill"></div></div>
+        </footer>
+    </div>
+
+    <div id="access-granted">
+        <h1 style="font-size: 5rem; letter-spacing: 20px;">ACCESS GRANTED</h1>
+        <p>ALL SYSTEMS COMPROMISED</p>
+        <button onclick="closeOverlay()" style="background:var(--neon); border:none; padding:10px; cursor:pointer;">RETURN TO CONSOLE</button>
+    </div>
+
+    <script>
+        const currentType = document.getElementById('current-type');
+        const targetDisplay = document.getElementById('target-display');
+        const logs = document.getElementById('logs');
+        const googleMap = document.getElementById('google-map');
+        const cityInput = document.getElementById('city-input');
+        const barWrap = document.getElementById('bar-wrap');
+        const fill = document.getElementById('fill');
+        const status = document.getElementById('status');
+        const targetAlert = document.getElementById('target-alert');
+        const accessOverlay = document.getElementById('access-granted');
+
+        const hackerCommands = [
+            "nmap -sS -O -T4 192.168.1.1", "ssh root@gateway -p 22", "decrypt --md5 --salt=X29", 
+            "exploit/multi/handler SET PAYLOAD windows/meterpreter", "bypass_firewall --level=max",
+            "get_target_coordinates --city=", "inject_backdoor --silent", "upload_data /tmp/stolen"
+        ];
+
+        let canType = false;
+        let cmdIdx = 0;
+        let charIdx = 0;
+
+        setTimeout(() => { canType = true; startLogs(); }, 3000);
+
+        // Typing Effect
+        document.addEventListener('keydown', (e) => {
+            if (!canType || e.target.id === 'city-input') return;
+
+            if (e.key === 'Enter') {
+                startHack();
+                return;
+            }
+
+            let currentCmd = hackerCommands[cmdIdx];
+            currentType.innerText += currentCmd[charIdx] || "";
+            charIdx++;
+
+            if (charIdx >= currentCmd.length) {
+                const div = document.createElement('div');
+                div.innerHTML = `<span style="color:#fff">root@dawn:~#</span> ${currentCmd}`;
+                targetDisplay.insertBefore(div, currentType.parentElement);
+                charIdx = 0;
+                cmdIdx = (cmdIdx + 1) % hackerCommands.length;
+                currentType.innerText = "";
+                targetDisplay.scrollTop = targetDisplay.scrollHeight;
+            }
+        });
+
+        function startLogs() {
+            setInterval(() => {
+                const l = document.createElement('div');
+                l.innerText = `[${new Date().toLocaleTimeString()}] TRACE: ${Math.random().toString(36).substring(7)}`;
+                logs.appendChild(l);
+                logs.scrollTop = logs.scrollHeight;
+                if(logs.childNodes.length > 20) logs.firstChild.remove();
+            }, 1000);
+        }
+
+        function startHack() {
+            canType = false;
+            barWrap.style.display = 'block';
+            let p = 0;
+            let targetCity = cityInput.value || "Karachi";
+            
+            const interval = setInterval(() => {
+                p += Math.random() * 5;
+                if (p >= 100) {
+                    p = 100;
+                    clearInterval(interval);
+                    showSuccess(targetCity);
+                }
+                fill.style.width = p + "%";
+                status.innerText = `BYPASSING ENCRYPTION IN ${targetCity.toUpperCase()}... ${Math.floor(p)}%`;
+            }, 100);
+        }
+
+        function showSuccess(city) {
+            // Update Google Map with Zoom
+            googleMap.src = `https://maps.google.com/maps?q=${city}&t=k&z=15&ie=UTF8&iwloc=&output=embed`;
+            googleMap.style.filter = "invert(0%) brightness(1) contrast(1)"; // Normal colors for "located" feel
+            
+            targetAlert.style.display = 'block';
+            status.innerText = "TARGET LOCKED: " + city.toUpperCase();
+            
+            setTimeout(() => {
+                accessOverlay.style.display = 'flex';
+            }, 2000);
+        }
+
+        function closeOverlay() {
+            accessOverlay.style.display = 'none';
+            canType = true;
+        }
+    </script>
+</body>
+</html>
